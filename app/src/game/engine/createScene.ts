@@ -141,6 +141,9 @@ export function createGameScene(
   const raycastTool = new RaycastTool(scene)
   let weaponState = createWeaponState()
   let previousPrimaryUse = false
+  // 場景建立前累積的舊點擊不算數。
+  inputManager.consumePress('primaryUse')
+  let recycledMaterial: StandardMaterial | null = null
   let hudUpdateWait = 0
   onWeaponStateChange?.({ ...weaponState })
 
@@ -157,7 +160,9 @@ export function createGameScene(
       }
     }
 
-    if (input.primaryUse && !previousPrimaryUse) {
+    // 事件鎖存的按下（短點擊也不會漏）或輪詢到的上升緣，任一成立就開火一次。
+    const pressed = inputManager.consumePress('primaryUse')
+    if (pressed || (input.primaryUse && !previousPrimaryUse)) {
       const fired = fireWeapon(weaponState, { energyCost: 8, heat: 22 })
       if (fired !== weaponState) {
         weaponState = fired
@@ -192,13 +197,24 @@ export function createGameScene(
               scene,
             )
             recycledItem.position.copyFrom(hit.mesh.getAbsolutePosition())
-            const recycledMaterial = new StandardMaterial(
-              `recycled-material-${hit.mesh.name}`,
-              scene,
-            )
-            recycledMaterial.diffuseColor = new Color3(0.2, 0.72, 0.48)
-            recycledMaterial.emissiveColor = new Color3(0.04, 0.2, 0.1)
+            if (!recycledMaterial) {
+              recycledMaterial = new StandardMaterial('recycled-material', scene)
+              recycledMaterial.diffuseColor = new Color3(0.2, 0.72, 0.48)
+              recycledMaterial.emissiveColor = new Color3(0.04, 0.2, 0.1)
+            }
             recycledItem.material = recycledMaterial
+            // 命中回饋：短震動＋命中物彈出放大（減少動態時只留震動）。
+            if (typeof navigator !== 'undefined') navigator.vibrate?.(30)
+            if (!comfort.reducedMotion) {
+              let popElapsed = 0
+              recycledItem.scaling.setAll(0.4)
+              const popObserver = scene.onBeforeRenderObservable.add(() => {
+                popElapsed += Math.min(engine.getDeltaTime(), 50)
+                const t = Math.min(popElapsed / 220, 1)
+                recycledItem.scaling.setAll(0.4 + 0.6 * t + 0.5 * Math.sin(Math.PI * t))
+                if (t >= 1) scene.onBeforeRenderObservable.remove(popObserver)
+              })
+            }
             hit.mesh.setEnabled(false)
             enemyPool.release(troublemaker.controller)
           }

@@ -38,6 +38,17 @@ export function TouchControls({
     emit({ lookX: 0, lookY: 0 })
   }
 
+  // 按住型按鈕：捕捉指標，手指滑出按鈕外也能收到放開；捕捉被奪走時一律視為放開。
+  const holdProps = (action: 'primaryUse' | 'interact') => ({
+    onPointerDown: (event: React.PointerEvent<HTMLButtonElement>) => {
+      event.currentTarget.setPointerCapture?.(event.pointerId)
+      emit({ [action]: true })
+    },
+    onPointerUp: () => emit({ [action]: false }),
+    onPointerCancel: () => emit({ [action]: false }),
+    onLostPointerCapture: () => emit({ [action]: false }),
+  })
+
   return (
     <div
       className={leftHanded ? 'touch-controls touch-left-handed' : 'touch-controls'}
@@ -99,18 +110,14 @@ export function TouchControls({
           type="button"
           data-testid="primary-use"
           aria-label="使用能量工具"
-          onPointerDown={() => emit({ primaryUse: true })}
-          onPointerUp={() => emit({ primaryUse: false })}
-          onPointerCancel={() => emit({ primaryUse: false })}
+          {...holdProps('primaryUse')}
         >
           使用工具
         </button>
         <button
           type="button"
           aria-label="與任務物件互動"
-          onPointerDown={() => emit({ interact: true })}
-          onPointerUp={() => emit({ interact: false })}
-          onPointerCancel={() => emit({ interact: false })}
+          {...holdProps('interact')}
         >
           互動
         </button>

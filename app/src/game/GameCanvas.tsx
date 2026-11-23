@@ -5,6 +5,7 @@ import { createGameScene } from './engine/createScene'
 import type { ComfortSettings } from '../domain/settings/accessibility'
 import { InputManager } from '../input/InputManager'
 import { bindKeyboardMouseInput } from '../input/bindKeyboardMouseInput'
+import { bindPointerLock } from '../input/bindPointerLock'
 import type { WeaponState } from '../domain/combat/weaponState'
 import {
   createPerformanceMonitor,
@@ -61,6 +62,8 @@ interface GameCanvasProps {
   comfortSettings?: Partial<ComfortSettings>
   onWeaponStateChange?: (state: WeaponState) => void
   onProximityChange?: (near: boolean) => void
+  /** 桌機第一人稱：點畫面鎖定滑鼠轉視角（只有靠準心瞄準的畫面開啟；靠點擊選物件的場景不要開）。 */
+  pointerLock?: boolean
 }
 
 export function GameCanvas({
@@ -70,8 +73,16 @@ export function GameCanvas({
   comfortSettings,
   onWeaponStateChange,
   onProximityChange,
+  pointerLock = false,
 }: GameCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+
+  // 獨立於場景的 effect：開關鎖定不會重建場景。
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas || !pointerLock) return
+    return bindPointerLock(canvas)
+  }, [pointerLock])
 
   useEffect(() => {
     const canvas = canvasRef.current

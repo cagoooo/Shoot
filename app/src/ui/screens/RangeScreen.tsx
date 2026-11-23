@@ -59,13 +59,14 @@ export function RangeScreen({
           inputManager={inputManager}
           comfortSettings={comfortSettings}
           onWeaponStateChange={setWeaponState}
+          pointerLock={!settingsOpen}
         />
         <GameHud toolName="小光能量槍" weaponState={weaponState} />
         <TouchControls
           leftHanded={comfortSettings.leftHanded}
           onInputChange={(state) => inputManager.updateSource('touch', state)}
         />
-        <p className="game-hint">鍵盤 W A S D 或左側搖桿移動，滑鼠轉動視角。</p>
+        <p className="game-hint">鍵盤 W A S D 或左側搖桿移動，滑鼠轉動視角。電腦上點一下畫面開始操作，按 Esc 可釋放滑鼠。</p>
         {settingsOpen && (
           <SettingsScreen
             settings={comfortSettings}

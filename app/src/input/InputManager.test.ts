@@ -38,4 +38,14 @@ describe('InputManager', () => {
 
     expect(manager.snapshot().moveX).toBe(1)
   })
+
+  it('鎖存按下：按下與放開都發生在讀取之前，仍可消耗一次按下', () => {
+    const manager = new InputManager()
+    manager.updateSource('mouse', { primaryUse: true })
+    manager.updateSource('mouse', { primaryUse: false })
+
+    expect(manager.snapshot().primaryUse).toBe(false)
+    expect(manager.consumePress('primaryUse')).toBe(true)
+    expect(manager.consumePress('primaryUse')).toBe(false)
+  })
 })
